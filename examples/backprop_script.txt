@@ -1,0 +1,3 @@
+What is Backpropagation?
+---
+Backpropagation is how neural networks learn. When the network makes a mistake, it needs to update its weights. Backpropagation computes how much each weight contributed to the error, then adjusts the weights to reduce that error. It works by applying the chain rule from calculus backwards through the layers.

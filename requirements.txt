@@ -1,0 +1,33 @@
+# Mideos - Programmable AI Video Generation Engine
+# Python 3.9+
+
+# LLM (Gemini)
+google-generativeai>=0.8.0
+
+# TTS (Deepgram)
+deepgram-sdk>=3.0.0
+
+# Animation
+manim>=0.18.0
+
+# Video editing
+moviepy>=1.0.3
+
+# Data validation & config
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+
+# Optional: PostgreSQL (use DATABASE_URL)
+# asyncpg  # uncomment for async PostgreSQL
+
+# API (Phase 3)
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+
+# Database (Phase 4)
+asyncpg>=0.29.0
+sqlalchemy[asyncio]>=2.0.0
+
+# Utilities
+httpx>=0.26.0

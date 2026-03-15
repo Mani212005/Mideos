@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mideos Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.5rem; }
+    textarea { width: 100%; min-height: 120px; padding: 8px; }
+    button { padding: 8px 16px; margin: 4px; cursor: pointer; }
+    .status { padding: 8px; margin: 8px 0; border-radius: 6px; }
+    .status.queued { background: #fef3c7; }
+    .status.running { background: #dbeafe; }
+    .status.completed { background: #d1fae5; }
+    .status.failed { background: #fee2e2; }
+    #videoList { margin-top: 1rem; }
+    .video-item { border: 1px solid #e5e7eb; padding: 12px; margin: 8px 0; border-radius: 8px; }
+    a.download { display: inline-block; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Mideos – Create Video</h1>
+  <form id="createForm">
+    <label for="script">Script</label>
+    <textarea id="script" name="script" placeholder="Enter your narration script..."></textarea>
+    <label for="title">Title (optional)</label>
+    <input type="text" id="title" name="title" placeholder="Video title" style="width:100%; padding:8px; margin-bottom:8px;">
+    <button type="submit">Create Video</button>
+  </form>
+  <div id="message"></div>
+  <h2>Recent jobs</h2>
+  <div id="videoList"></div>
+  <script>
+    const API = window.location.origin + '/api/v1';
+    const form = document.getElementById('createForm');
+    const message = document.getElementById('message');
+    const list = document.getElementById('videoList');
+    let jobIds = JSON.parse(localStorage.getItem('mideos_jobs') || '[]');
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = type || '';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const script = document.getElementById('script').value.trim();
+      if (!script) { showMessage('Enter a script.', 'error'); return; }
+      try {
+        const r = await fetch(API + '/videos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            script,
+            title: document.getElementById('title').value || null
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || 'Failed');
+        jobIds.unshift(data.id);
+        localStorage.setItem('mideos_jobs', JSON.stringify(jobIds.slice(0, 20)));
+        showMessage('Video job created: ' + data.id, 'success');
+        renderList();
+        pollStatus(data.id);
+      } catch (err) {
+        showMessage('Error: ' + err.message, 'error');
+      }
+    });
+
+    async function pollStatus(id) {
+      const res = await fetch(API + '/videos/' + id);
+      const j = await res.json();
+      renderList();
+      if (j.status === 'running' || j.status === 'queued') setTimeout(() => pollStatus(id), 2000);
+    }
+
+    async function renderList() {
+      list.innerHTML = '';
+      for (const id of jobIds) {
+        try {
+          const r = await fetch(API + '/videos/' + id);
+          const j = await r.json();
+          const div = document.createElement('div');
+          div.className = 'video-item';
+          div.innerHTML = '<strong>' + id.slice(0,8) + '</strong> <span class="status ' + j.status + '">' + j.status + '</span>' +
+            (j.status === 'completed' ? ' <a class="download" href="' + API + '/videos/' + id + '/download">Download</a>' : '') +
+            (j.error ? '<br><small>' + j.error + '</small>' : '');
+          list.appendChild(div);
+        } catch (_) {}
+      }
+    }
+    renderList();
+  </script>
+</body>
+</html>
